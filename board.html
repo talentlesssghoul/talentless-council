@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Talentless Council · Decision trace</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#16191b;color:#f8f4eb;font:17px/1.55 system-ui,sans-serif}
+main{max-width:1140px;margin:auto;padding:5vw 4vw}header,nav{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+header,h2,small,button{font:600 13px/1.4 ui-monospace,monospace;letter-spacing:.04em}
+h1{font-size:clamp(30px,5vw,60px);line-height:1.07;letter-spacing:-.045em;max-width:22em}
+h2{color:#bbbdbb;margin:28px 0 10px}b{color:#c9f77b}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:12px}
+article,aside{border-radius:15px;padding:20px;background:#23292b;border:1px solid #3b4245;overflow-wrap:anywhere}
+article:target,article:focus{outline:3px solid #df9dff}aside{background:#c9f77b;color:#14220e;font-size:1.15em}
+p{white-space:pre-wrap;margin:.65em 0}a{color:#d9b2ff;padding:7px}button{background:#303839;border:1px solid #647174;border-radius:30px;padding:10px;color:white;cursor:pointer}
+small{display:block;color:#c5cccc}#errors{color:#ffb19e}
+</style>
+<main><header><b>✳ TALENTLESS COUNCIL</b><button id="toggle">Reveal authors</button></header>
+<h1></h1><p id="errors"></p><h2>01 / INDEPENDENT PROPOSALS</h2><section id="ideas"></section>
+<h2>02 / BLIND REVIEW · FOLLOW THE LINKS BACK</h2><section id="reviews"></section>
+<h2>03 / DECISION</h2><aside></aside></main>
+<script id="data" type="application/json">{{DATA}}</script>
+<script>
+const d=JSON.parse(document.querySelector('#data').textContent);
+const put=(node,text)=>{node.textContent=text;return node};
+put(document.querySelector('h1'),d.question);
+put(document.querySelector('#errors'),d.errors.length?d.errors.length+' missing replies. See trace.json.':'');
+for (const key of ['ideas','reviews']) for (const row of d[key]){
+  const card=document.createElement('article');card.id=row.id;card.tabIndex=-1;
+  card.append(put(document.createElement('b'),row.id));
+  for(const p of row.parents||[]){const a=put(document.createElement('a'),'↖ '+p);a.href='#'+p;card.append(a)}
+  card.append(put(document.createElement('p'),row.text),document.createElement('small'));
+  document.querySelector('#'+key).append(card);
+}
+const decision=document.querySelector('aside');
+decision.append(put(document.createElement('p'),d.result||'No decision. Check trace.json.'),document.createElement('small'));
+const authors=[...d.ideas,...d.reviews,{author:d.chair}];
+let shown=false;
+document.querySelector('#toggle').onclick=e=>{
+  shown=!shown;put(e.target,shown?'Hide authors':'Reveal authors');
+  document.querySelectorAll('small').forEach((n,i)=>put(n,shown?authors[i].author:''));
+};
+</script></html>
