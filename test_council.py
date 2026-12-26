@@ -12,6 +12,24 @@ import fixture
 
 
 class TestCouncil(unittest.TestCase):
+    def test_config_errors_leave_output_available(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "models.json"
+            out = Path(tmp) / "run"
+            for content, hint in [(None, "Cannot read"), ('{"private":', "line 1"),
+                                  ('[]', "members"), ('{"members":{},"chair":"a"}', "chair"),
+                                  ('{"members":{"a":"bad","b":[]},"chair":"a"}', "array")]:
+                if content is not None:
+                    config.write_text(content, encoding="utf-8")
+                run = subprocess.run([sys.executable, council.__file__, "--config", str(config),
+                                      "--run", "--question", "test", "--out", str(out)],
+                                     capture_output=True, text=True)
+                self.assertEqual(run.returncode, 2)
+                self.assertIn(hint, run.stderr)
+                self.assertNotIn("Traceback", run.stderr)
+                self.assertNotIn("private", run.stderr)
+                self.assertFalse(out.exists())
+
     def test_barrier_and_anonymity(self):
         def observe(argv, prompt, timeout):
             data = json.loads(prompt.splitlines()[-1])

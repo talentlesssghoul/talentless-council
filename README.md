@@ -48,6 +48,8 @@ A member is an executable that reads one UTF-8 prompt from stdin and prints the 
 python3 council.py --config models.local.json --run --out run-live --question -
 ```
 
+If the command reports a configuration error, correct the indicated JSON line or member settings and repeat the same command. Validation runs before reading stdin or creating the output directory. It does not check whether programs are installed.
+
 Type the question and press Ctrl-D. With two members this can invoke five paid commands. Budget for **2 × member count + 1** invocations. There are no retries. A provider can charge for a timed-out call.
 
 **Trust boundary.** A config can run arbitrary programs with your permissions and environment. A temporary directory is not a sandbox. Review local agent settings, disable tools and use isolated accounts. Questions and peer answers may leave your computer. Only use material all selected providers may receive. Output is not scrubbed for secrets.
