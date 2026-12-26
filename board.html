@@ -1,41 +1,260 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Talentless Council · Decision trace</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#16191b;color:#f8f4eb;font:17px/1.55 system-ui,sans-serif}
-main{max-width:1140px;margin:auto;padding:5vw 4vw}header,nav{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
-header,h2,small,button{font:600 13px/1.4 ui-monospace,monospace;letter-spacing:.04em}
-h1{font-size:clamp(30px,5vw,60px);line-height:1.07;letter-spacing:-.045em;max-width:22em}
-h2{color:#bbbdbb;margin:28px 0 10px}b{color:#c9f77b}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:12px}
-article,aside{border-radius:15px;padding:20px;background:#23292b;border:1px solid #3b4245;overflow-wrap:anywhere}
-article:target,article:focus{outline:3px solid #df9dff}aside{background:#c9f77b;color:#14220e;font-size:1.15em}
-p{white-space:pre-wrap;margin:.65em 0}a{color:#d9b2ff;padding:7px}button{background:#303839;border:1px solid #647174;border-radius:30px;padding:10px;color:white;cursor:pointer}
-small{display:block;color:#c5cccc}#errors{color:#ffb19e}
+:root{--paper:#f6f4ed;--ink:#18221f;--mute:#57655e;--line:#cccfc4;--lime:#d0f779;--green:#164e40;--rust:#aa4028;
+--white:#fffef9;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.48 var(--sans)}
+[hidden]{display:none!important}
+main{width:min(1152px,100%);margin:auto;padding:0 clamp(16px,4vw,42px) 36px;overflow-wrap:anywhere}
+header,.row,footer,.slip,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding:21px 0}
+.wordmark,.cap,button,.index,.tag{font:600 12px/1.35 var(--mono);letter-spacing:.02em}
+.wordmark{display:flex;align-items:center;gap:10px;font-size:14px;letter-spacing:-.03em}
+.mark{display:inline-flex;align-items:center;gap:3px;transform:skew(-14deg);margin:0 3px}
+.mark i{width:6px;height:20px;background:var(--green);border-radius:1px}
+.mark i:nth-child(2){height:14px;background:#729d4a}
+.mark i:last-child{height:9px}
+button{border:1px solid #a7aea2;padding:10px 14px;background:transparent;color:inherit;border-radius:6px;cursor:pointer;min-height:38px}
+button:hover{background:#e6eadc}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #408675;outline-offset:4px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(32px,4.65vw,58px);line-height:1.02;letter-spacing:-.052em;max-width:19em;font-weight:710;text-wrap:balance}
+.cap{color:var(--mute);text-transform:uppercase;letter-spacing:.07em}
+#intro{display:grid;align-items:center;gap:32px;padding:32px 0}
+#intro.lab{grid-template-columns:minmax(0,1fr) minmax(315px,39%)}
+#intro .cap{margin:0 0 16px}
+#guide{color:var(--mute);max-width:51ch;margin-top:16px;font-size:16px}
+#experiment{background:var(--green);padding:20px;border-radius:13px;color:white}
+.slip{position:relative;color:var(--ink);background:#fffcf1;padding:13px 16px 16px;gap:4px 14px;margin-bottom:21px}
+.slip::after{position:absolute;content:"";height:7px;inset:100% 0 auto;background:linear-gradient(135deg,#fffcf1 50%,transparent 51%) 0 0/12px 7px,linear-gradient(225deg,#fffcf1 50%,transparent 51%) 0 0/12px 7px}
+.slip .row{width:100%;padding-bottom:8px;border-bottom:1px dashed #a9ad9e;font:600 11px/1.25 var(--mono);letter-spacing:.07em}
+#ticket{font:700 22px/1.3 var(--sans);letter-spacing:-.04em;margin-top:5px}
+#kitchen{font:600 12px/1.3 var(--mono);color:var(--green)}
+#kitchen.duplicate{color:var(--rust)}
+#experiment .actions{align-items:center}
+#retry{background:var(--lime);color:var(--ink);border-color:transparent;font-size:13px}
+#retry:hover{background:#e5ffb3}
+label{cursor:pointer;display:flex;align-items:center;gap:8px;font-size:14px}
+input{margin:0;accent-color:var(--lime);width:17px;height:17px}
+#outcome{margin-top:13px;font-size:14px;line-height:1.35;color:#edf6eb}
+#error{color:var(--rust)}
+.group{margin-bottom:24px}
+h2{font-size:19px;font-weight:620;letter-spacing:-.035em;display:flex;align-items:baseline;gap:12px}
+.index{color:var(--green);font-size:12px}
+.hint{color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,268px),1fr));gap:12px;margin-top:11px}
+article,aside{position:relative;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--white);padding:16px 18px}
+article p,aside p{white-space:pre-wrap}
+article p{margin-top:11px;line-height:1.38}
+.tag{color:var(--green);background:#e6f0e5;padding:4px 7px;border-radius:4px;letter-spacing:0}
+.small{font-size:13px;font-weight:550;color:var(--mute)}
+.links{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+a{color:var(--green);font:600 13px var(--mono);text-decoration:underline;text-underline-offset:3px}
+.links a{padding:4px 6px}
+article:target,article:focus{outline:3px solid #559370;outline-offset:1px}
+article.related{background:#effbd5;border-color:#8dbc58}
+article.selected{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+#reviews article .tag{background:#eee7fa;color:#503872}
+article button{border:none;padding:0 4px 0 0;color:var(--green);font-size:12px;min-height:28px}
+article button:hover{background:transparent;text-decoration:underline}
+aside{background:var(--ink);color:var(--white);margin-top:12px;border:none;padding:22px;font-size:18px}
+aside a{color:var(--lime);font-size:15px}
+aside .small{color:var(--lime);display:block;margin-top:10px}
+.small:empty{display:none}
+#lesson{margin-top:14px;max-width:75ch;color:var(--green);font-weight:500}
+footer{border-top:1px solid var(--line);padding:17px 0;color:var(--mute);font-size:13px}
+@media(max-width:790px){#intro.lab{grid-template-columns:1fr;gap:20px}#intro{padding:26px 0}.grid{grid-template-columns:1fr}
+h1{max-width:20em}#intro .cap{margin:0 0 10px}.hint{font-size:12px}.group>.row{gap:4px}}
+@media(max-width:445px){header{padding:14px 0;gap:7px}.wordmark{font-size:12px;gap:6px}.mark i{width:4px}
+header button{font-size:11px;padding:7px}article,aside,#experiment{padding:15px}.slip{padding:12px}#ticket{font-size:19px}}
 </style>
-<main><header><b>✳ TALENTLESS COUNCIL</b><button id="toggle">Reveal authors</button></header>
-<h1></h1><p id="errors"></p><h2>01 / INDEPENDENT PROPOSALS</h2><section id="ideas"></section>
-<h2>02 / BLIND REVIEW · FOLLOW THE LINKS BACK</h2><section id="reviews"></section>
-<h2>03 / DECISION</h2><aside></aside></main>
-<script id="data" type="application/json">{{DATA}}</script>
-<script>
-const d=JSON.parse(document.querySelector('#data').textContent);
-const put=(node,text)=>{node.textContent=text;return node};
-put(document.querySelector('h1'),d.question);
-put(document.querySelector('#errors'),d.errors.length?d.errors.length+' missing replies. See trace.json.':'');
-for (const key of ['ideas','reviews']) for (const row of d[key]){
-  const card=document.createElement('article');card.id=row.id;card.tabIndex=-1;
-  card.append(put(document.createElement('b'),row.id));
-  for(const p of row.parents||[]){const a=put(document.createElement('a'),'↖ '+p);a.href='#'+p;card.append(a)}
-  card.append(put(document.createElement('p'),row.text),document.createElement('small'));
-  document.querySelector('#'+key).append(card);
+</head>
+<body>
+<main>
+<header>
+  <div class="wordmark"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Talentless Council</div>
+  <button id="toggle" aria-pressed="false">Reveal authors</button>
+</header>
+<div id="intro">
+  <div>
+    <p class="cap" id="mode"></p>
+    <h1></h1>
+    <p id="guide"></p>
+    <p id="error" role="status"></p>
+  </div>
+  <section id="experiment" aria-label="Simulated kitchen" hidden>
+    <div class="slip">
+      <div class="row"><span>KITCHEN / 042</span><span>TABLE 6</span></div>
+      <span id="ticket">1 × Tomato soup</span><span id="kitchen">1 ticket</span>
+    </div>
+    <div class="actions">
+      <button id="retry">Retry once</button>
+      <label><input type="checkbox" id="reuse">Reuse order ID</label>
+    </div>
+    <p id="outcome" role="status"></p>
+  </section>
+</div>
+<div class="group">
+  <div class="row"><h2><span class="index">01</span>Independent proposals</h2><span class="hint" id="count"></span></div>
+  <section class="grid" id="ideas" aria-label="Proposals"></section>
+</div>
+<div class="group">
+  <div class="row"><h2><span class="index">02</span>Blind reviews</h2><span class="hint">Select a review to highlight its sources.</span></div>
+  <section class="grid" id="reviews" aria-label="Reviews"></section>
+</div>
+<div class="group">
+  <div class="row"><h2><span class="index">03</span>Decision</h2><span class="hint" id="refs"></span></div>
+  <aside></aside><p id="lesson" hidden></p>
+</div>
+<footer><span id="footer"></span><span>References are supplied by the participants.</span></footer>
+</main>
+<script id="data" type="application/json">
+{
+  "demo":"retry",
+  "question":"The order timed out. Should we send it again?",
+  "ideas":[
+    {"id":"P1","author":"Product","text":"Retry automatically after three seconds. Measure how many orders finish without staff help."},
+    {"id":"P2","author":"Support","text":"Show “checking your order” while the app waits. Count how often customers tap twice."},
+    {"id":"P3","author":"Kitchen","text":"After one retry, ask a staff member to check the kitchen queue. Count manual checks per shift."}
+  ],
+  "reviews":[
+    {"id":"R1","author":"Support","parents":["P1","P3"],"text":"One automatic retry keeps the wait short. Check how many orders still need a staff member."},
+    {"id":"R2","author":"Kitchen","parents":["P1","P2"],"text":"What if the kitchen took the order and only the reply was lost? Reuse the order ID and have the kitchen recognize it."},
+    {"id":"R3","author":"Product","parents":["P2","P3"],"text":"A status message could cut repeat taps. Test it at the lunch rush, when handoffs take longest."}
+  ],
+  "chair":"Product",
+  "errors":[],
+  "result":"Retry once after three seconds (P1). Show a waiting message (P2), then ask staff to check the queue (P3). Stop the trial if the number of manual checks per shift rises."
 }
-const decision=document.querySelector('aside');
-decision.append(put(document.createElement('p'),d.result||'No decision. Check trace.json.'),document.createElement('small'));
-const authors=[...d.ideas,...d.reviews,{author:d.chair}];
-let shown=false;
-document.querySelector('#toggle').onclick=e=>{
-  shown=!shown;put(e.target,shown?'Hide authors':'Reveal authors');
-  document.querySelectorAll('small').forEach((n,i)=>put(n,shown?authors[i].author:''));
+</script>
+<script>
+'use strict';
+const $ = selector => document.querySelector(selector);
+const data = JSON.parse($('#data').textContent);
+const demo = data.demo === 'retry';
+const proposals = new Set(data.ideas.map(row => row.id));
+const reviews = new Set(data.reviews.map(row => row.id));
+const used = new Set();
+const authors = [];
+const rows = new Map();
+const node = (type, text, cls) => {
+  const element = document.createElement(type);
+  if (cls) element.className = cls;
+  if (text) element.textContent = text;
+  return element;
 };
-</script></html>
+function author(parent, name) {
+  const label = node('span', '', 'small');
+  authors.push([label, name]);
+  parent.append(label);
+}
+function link(id) {
+  const a = node('a', id);
+  a.href = '#' + id;
+  a.setAttribute('aria-label', (proposals.has(id) ? 'Go to proposal ' : 'Go to review ') + id);
+  return a;
+}
+function trace(card, button, parents) {
+  const turnOn = button.getAttribute('aria-pressed') !== 'true';
+  for (const [id, other] of rows) {
+    other.classList.toggle('related', turnOn && parents.includes(id));
+    other.classList.toggle('selected', turnOn && other === card);
+    const control = other.querySelector('button');
+    if (control) {
+      control.setAttribute('aria-pressed', turnOn && other === card);
+      const active = turnOn && other === card;
+      control.textContent = active ? 'Clear trace' : 'Trace';
+      control.setAttribute('aria-label', (active ? 'Clear trace for ' : 'Trace review ') + id);
+    }
+  }
+}
+$('#mode').textContent = data.demo ? 'Scripted example  /  Offline' : 'Decision trace  /  Local file';
+$('h1').textContent = data.question;
+$('#guide').textContent = demo
+  ? 'One customer ordered one soup. The kitchen received it, but the reply never arrived. Test the decision and find the objection it missed.'
+  : 'Follow a review back to the proposals it cites. Decide which argument matters before you reveal the names.';
+$('#count').textContent = proposals.size + ' proposals · ' + data.reviews.length + ' reviews';
+if (data.errors.length) $('#error').textContent = 'Missing replies · ' + data.errors.length + '. See trace.json.';
+for (const key of ['ideas', 'reviews']) {
+  for (const row of data[key]) {
+    const card = node('article');
+    card.id = row.id;
+    card.tabIndex = -1;
+    rows.set(row.id, card);
+    const header = node('div', '', 'row');
+    const links = node('div', '', 'links');
+    links.append(node('span', row.id, 'tag'));
+    const parents = (row.parents || []).filter(id => proposals.has(id));
+    if (parents.length) {
+      const button = node('button', 'Trace');
+      button.setAttribute('aria-pressed','false');
+      button.setAttribute('aria-label', 'Trace review ' + row.id);
+      button.onclick = () => trace(card, button, parents);
+      links.append(button, ...parents.map(link));
+    }
+    header.append(links);
+    author(header, row.author);
+    card.append(header, node('p', row.text));
+    $('#' + key).append(card);
+  }
+}
+if (!data.reviews.length) $('#reviews').append(node('p', 'No reviews received.', 'hint'));
+const decision = node('p');
+for (const part of (data.result || 'No decision. Check trace.json.').split(/(\b[PR]\d+\b)/)) {
+  if (proposals.has(part) || reviews.has(part)) {
+    used.add(part);
+    decision.append(link(part));
+  } else decision.append(part);
+}
+$('aside').append(decision);
+if (data.result) author($('aside'),data.chair);
+const mentions = ids => [...ids].filter(id => used.has(id)).length + '/' + ids.size;
+$('#refs').textContent = data.result
+  ? 'Cited · proposals ' + mentions(proposals) + (reviews.size ? ' · reviews ' + mentions(reviews) : '')
+  : 'Incomplete';
+$('#toggle').onclick = function () {
+  const show = this.getAttribute('aria-pressed') !== 'true';
+  this.setAttribute('aria-pressed',show);
+  this.textContent = show ? 'Hide authors' : 'Reveal authors';
+  for (const [label, name] of authors) label.textContent = show ? name : '';
+};
+$('#footer').textContent = data.demo ? 'Scripted replies. No model or network calls.' : 'This trace may contain private answers.';
+if (demo) {
+  $('#intro').classList.add('lab');
+  $('#experiment').hidden = false;
+  const objection = data.reviews.find(row => row.text.includes('order ID'));
+  let retried = false;
+  function replay() {
+    const reuse = $('#reuse').checked;
+    // Each stored key represents one printed ticket. The original response never arrives.
+    const tickets = new Set(['042']);
+    if (retried) tickets.add(reuse ? '042' : '043');
+    const duplicate = tickets.size > 1;
+    $('#ticket').textContent = tickets.size + ' × Tomato soup';
+    $('#kitchen').textContent = duplicate ? '2 tickets' : '1 ticket';
+    $('#kitchen').classList.toggle('duplicate', duplicate);
+    $('#retry').textContent = retried ? 'Reset' : 'Retry once';
+    $('#outcome').textContent = !retried ? 'Ticket 042 printed. The app is still waiting.'
+      : duplicate ? 'Ticket 043 printed too. One customer gets two soups.'
+        : 'The kitchen recognized 042 and returned its receipt. One soup.';
+    $('#lesson').hidden = !retried || !objection || !data.result || used.size !== 3;
+    if (objection) $('#lesson').textContent = 'Review ' + objection.id +
+      ' caught the lost reply. The decision cites every proposal and still misses this objection. Toggle “Reuse order ID” to compare both outcomes.';
+  }
+  $('#retry').onclick = () => {
+    retried = !retried;
+    if (!retried) $('#reuse').checked = false;
+    replay();
+  };
+  $('#reuse').onchange = replay;
+  replay();
+}
+</script>
+</body>
+</html>

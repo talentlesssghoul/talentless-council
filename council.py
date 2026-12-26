@@ -1,14 +1,16 @@
 """Blind proposal review for text-in/text-out programs. Python 3.10+, POSIX."""
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
-from pathlib import Path
 import random
 import signal
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+from fixture import retry_trace, template_parts
 
 
 def call(argv, prompt, timeout):
@@ -43,7 +45,7 @@ def decide(question, members, chair, run, timeout=120):
         "ideas": "Give one specific proposal, its assumption and a cheap test. Do not name yourself.",
         "reviews": "Combine two proposals if useful. Identify the weakest assumption. Cite IDs. "
                    'Return only JSON like {"text":"your review","parents":["P1","P2"]}.',
-        "result": "Choose one next action. Cite proposal IDs. Include dissent, a falsifier and a stop rule."
+        "result": "Choose one next action. Cite proposal and review IDs. Include dissent, a falsifier and a stop rule."
     }
 
     def consult(stage, name):
@@ -91,32 +93,48 @@ def decide(question, members, chair, run, timeout=120):
 
 
 def report(log):
-    template = Path(__file__).with_name("board.html").read_text(encoding="utf-8")
-    return template.replace("{{DATA}}", json.dumps(log, ensure_ascii=False).replace("<", r"\u003c"))
+    head, _, tail = template_parts()
+    return head + json.dumps(log, ensure_ascii=False).replace("<", r"\u003c") + tail
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--demo", choices=("desktop", "retry"), help="Scripted offline example (default: desktop)")
     parser.add_argument("--config", type=Path, help="Trusted local JSON commands")
     parser.add_argument("--question", help="Live question, or - to read stdin")
     parser.add_argument("--run", action="store_true", help="Allow configured commands and possible provider costs")
     parser.add_argument("--out", type=Path, default=Path("run"))
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
-    if args.config or args.question or args.run:
+    live = args.config is not None or args.question is not None or args.run
+    if live:
+        if args.demo is not None:
+            parser.error("--demo cannot be combined with --config, --question or --run")
         if not (args.config and args.question and args.run):
             parser.error("Live mode requires --config, --question and --run together")
         cfg = json.loads(args.config.read_text(encoding="utf-8"))
         question = sys.stdin.read() if args.question == "-" else args.question
     else:
-        cfg = {"members": {n: [sys.executable, str(Path(__file__).with_name("fixture.py").resolve()), n]
-                           for n in ["Builder", "Researcher", "Skeptic"]}, "chair": "Researcher"}
-        question = "Should we build a desktop app for our command-line tool?"
+        demo = args.demo or "desktop"
+        if demo == "retry":
+            example = retry_trace()
+            names = [item["author"] for item in example["ideas"]]
+            chair, question = example["chair"], example["question"]
+        else:
+            names, chair = ["Builder", "Researcher", "Skeptic"], "Researcher"
+            question = "Should we build a desktop app for our command-line tool?"
+        script = str(Path(__file__).with_name("fixture.py").resolve())
+        cfg = {"members": {n: [sys.executable, script, n, demo] for n in names}, "chair": chair}
     if not 1 <= args.timeout <= 1800:
         parser.error("Timeout must be 1–1800 seconds")
     os.umask(0o077)
-    args.out.mkdir(parents=True, exist_ok=False)
+    try:
+        args.out.mkdir(parents=True, exist_ok=False)
+    except FileExistsError:
+        parser.error("Output already exists. Use --out with a fresh directory.")
     log = decide(question, cfg["members"], cfg["chair"], call, args.timeout)
+    if not live:
+        log["demo"] = demo
     (args.out / "trace.json").write_text(json.dumps(log, ensure_ascii=False, indent=2), encoding="utf-8")
     page = args.out / "index.html"
     page.write_text(report(log), encoding="utf-8")

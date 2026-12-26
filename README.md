@@ -1,22 +1,34 @@
 # Talentless Council
 
-**What changed between the first idea and the final decision?** Run a blind review across your own model CLIs and open a local, clickable decision trace.
+**The council cites every proposal. The kitchen still makes two soups.**
 
-![A three-way review with links back to the initial proposals](preview.png)
+Talentless Council asks text-based programs for independent proposals, lets them review one another without author labels, then asks a chair for a decision. Open a local HTML file to follow each argument back to its sources.
+
+[Try the lost-reply demo](#try-it-offline) · [Why the order printed twice](lost-reply.md) · [Connect your own programs](#connect-your-own-programs)
+
+[![A simulated retry prints two kitchen tickets. Selecting the second review highlights the two proposals it challenges.](retry.png)](lost-reply.md)
 
 ## Try it offline
 
-Python 3.10+ on macOS or Linux. Standard library only.
+**Just a browser.** Open [board.html](board.html) on GitHub, use **Download raw file** and open the saved HTML. The page is the entire demo. No server, model or account required.
+
+1. Select **Retry once**. The first order reached the kitchen, but its acknowledgement went missing.
+2. Turn on **Reuse order ID**. The simulated kitchen now recognizes the second request and returns the existing ticket.
+3. Find the review that predicted this. Select **Trace** to highlight its sources. Reveal the authors when you have made up your mind.
+
+**With Python 3.10+ on macOS or Linux**, run the same scripted example through the actual review protocol. Only the standard library is needed.
 
 ```sh
 git clone https://github.com/talentlesssghoul/talentless-council.git
 cd talentless-council
-python3 council.py
+python3 council.py --demo retry --out run-retry
 ```
 
-Open the printed file URL. The included example asks whether a CLI needs a desktop app. Three scripted fixtures disagree about installation and repeat use. Follow a review back to its parents, then reveal the authors. No accounts, model calls, network requests or server required for the demo.
+Open the printed file URL. Each run shuffles the IDs, so look for the argument instead of memorizing a card number. The question, proposals, reviews and decision are scripted. This is a reproducible example of a missed objection, with no claim about any particular model.
 
-Each run writes a new directory with `index.html` and `trace.json`. Use `--out run2` to run again. Keep both files private if the question is sensitive.
+Running `python3 council.py` without flags generates a trace for a second question about building a desktop app for a command-line tool. [Preview that example](preview.png).
+
+Each run writes `index.html` and `trace.json` to a fresh directory. Pick a new `--out` path to run again. Keep both files private if the question is sensitive. The author toggle hides names on screen. They remain in the files.
 
 ## Connect your own programs
 
@@ -46,10 +58,12 @@ Type the question and press Ctrl-D. With two members this can invoke five paid c
 2. After the barrier, each receives shuffled proposals with IDs. Author labels are omitted. Text can still identify its writer. Reviewers can return `{"text":"...","parents":["P1","P2"]}`. Plain text is retained without edges.
 3. The chair receives proposals and reviews with labels removed and is asked for one action, dissent and a stop rule. Fewer than two successful proposals stops the run. Missing reviews are flagged.
 
-The trace records published answers only, clipped at 6,000 characters each. Edges are model-supplied references, not proof of influence. This is an experimental protocol. Compare with a single response at a similar budget before drawing conclusions.
+The trace records answers clipped at 6,000 characters each. The board links valid proposal and review IDs in the final text. Each ID counts once. These counts describe explicit mentions. Open the cited text to see whether a concern affected the decision.
+
+For a fair comparison with one response, keep the budget and task fixed. Write down what would make the decision fail before you reveal the author names.
 
 ## Contribute
 
-Run `python3 -m unittest -v`. Useful contributions include a small offline fixture where the chair loses a minority view, a failing test for a malformed response, or a documented text-only adapter. Please use invented examples and share the expected result.
+Run `python3 -m unittest -v`. Useful contributions include a counterexample to a decision, a failing test for a malformed response or a documented text-only adapter. Please use invented examples and share the expected result.
 
 Built by [Talentless Studio](https://talentless.studio). MIT.

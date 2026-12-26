@@ -1,11 +1,14 @@
 import json
-from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
+from itertools import permutations
+from pathlib import Path
 
 import council
+import fixture
 
 
 class TestCouncil(unittest.TestCase):
@@ -52,7 +55,56 @@ class TestCouncil(unittest.TestCase):
             self.assertEqual(len(data["reviews"]), 3)
             self.assertTrue(data["result"])
             self.assertEqual(data["errors"], [])
-            self.assertNotEqual(subprocess.run(cmd, cwd=temp, capture_output=True).returncode, 0)
+            self.assertNotEqual(subprocess.run(cmd, cwd=temp, capture_output=True, check=False).returncode, 0)
+
+
+    def test_retry_exposes_dropped_objection(self):
+        with tempfile.TemporaryDirectory() as temp:
+            cmd = [sys.executable, str(Path(__file__).with_name("council.py").resolve()), "--demo", "retry"]
+            run = subprocess.run(cmd, cwd=temp, capture_output=True, text=True, check=False)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            folder = Path(temp, "run")
+            data = json.loads((folder / "trace.json").read_text(encoding="utf-8"))
+            self.assertEqual(data["demo"], "retry")
+            self.assertEqual(data["errors"], [])
+            self.assertEqual(len(data["ideas"]), 3)
+            self.assertEqual(len(data["reviews"]), 3)
+            proposals = {p["author"]: p["id"] for p in data["ideas"]}
+            self.assertEqual(set(proposals), {"Product", "Support", "Kitchen"})
+            [objection] = [r for r in data["reviews"] if "order ID" in r["text"]]
+            self.assertEqual(set(objection["parents"]), {proposals["Product"], proposals["Support"]})
+            self.assertTrue(all(p in data["result"] for p in proposals.values()))
+            self.assertNotIn("order ID", data["result"])
+            self.assertEqual((folder / "index.html").read_text(encoding="utf-8"), council.report(data))
+
+    def test_retry_ids_follow_the_argument_in_every_order(self):
+        trace = fixture.retry_trace()
+        for order in permutations(trace["ideas"]):
+            ideas = [{"id": f"P{n}", "text": item["text"]} for n, item in enumerate(order, 1)]
+            ids = {item["author"]: proposal["id"] for item, proposal in zip(order, ideas)}
+            data = {"stage": "reviews", "ideas": ideas}
+            answer = json.loads(fixture.reply("Kitchen", data, "retry"))
+            self.assertEqual(answer["parents"], [ids["Product"], ids["Support"]])
+            data["stage"] = "result"
+            result = fixture.reply("Product", data, "retry")
+            self.assertEqual(re.findall(r"\bP\d+\b", result), [ids[n] for n in ("Product", "Support", "Kitchen")])
+
+    def test_retry_cannot_start_live_programs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            cmd = [sys.executable, str(Path(__file__).with_name("council.py").resolve()), "--demo", "retry",
+                   "--question", "test", "--config", "never-read.json", "--run"]
+            run = subprocess.run(cmd, cwd=temp, capture_output=True, text=True, check=False)
+            self.assertEqual(run.returncode, 2)
+            self.assertIn("--demo", run.stderr)
+            self.assertFalse(Path(temp, "run").exists())
+
+    def test_custom_report_does_not_include_fixture_answers(self):
+        data = dict(question="A < B? </script>", ideas=[], reviews=[], errors=[], chair="a", result="no")
+        page = council.report(data)
+        self.assertNotIn(fixture.retry_trace()["question"], page)
+        self.assertNotIn(fixture.retry_trace()["result"], page)
+        self.assertNotIn("A < B", page)
+        self.assertIn("A \\u003c B", page)
 
 
 if __name__ == "__main__":
