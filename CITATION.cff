@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Talentless Council"
+abstract: "Blind peer review for model CLIs. Models propose, review each other without seeing the authors, and you open a page that traces every argument back to its source."
+authors:
+  - name: "Talentless Studio"
+    website: "https://talentless.studio/en/"
+    city: "Almaty"
+    country: "KZ"
+repository-code: "https://github.com/talentlesssghoul/talentless-council"
+url: "https://talentless.studio/en/open-source/"
+license: MIT
+version: 0.1.0
+date-released: 2026-12-24
