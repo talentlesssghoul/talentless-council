@@ -83,6 +83,7 @@ def decide(question, members, chair, run, timeout=120):
     for n, (name, text) in enumerate(batch("ideas", members), 1):
         log["ideas"].append(dict(id=f"P{n}", author=name, text=text))
     if len(log["ideas"]) < 2:
+        log["evidence"] = evidence(log, 0)
         return log
     valid = {r["id"] for r in log["ideas"]}
     for n, (name, text) in enumerate(batch("reviews", members), 1):
@@ -97,9 +98,17 @@ def decide(question, members, chair, run, timeout=120):
         except ValueError:
             pass
         log["reviews"].append(dict(id=f"R{n}", author=name, text=text, parents=parents))
+    log["evidence"] = evidence(log, len(members))
     for _, answer in batch("result", [chair]):
         log["result"] = answer
     return log
+
+
+def evidence(log, attempted):
+    """Counts that travel with the decision. Four links to one proposal count as one."""
+    cited = {p for row in log["reviews"] for p in row["parents"]}
+    return dict(reviews_ok=len(log["reviews"]), reviews_attempted=attempted,
+                distinct_cited=len(cited), ideas=len(log["ideas"]))
 
 
 def report(log):
@@ -166,6 +175,9 @@ def main():
     print(page.resolve().as_uri())
     if log["errors"]:
         print("Missing replies:", len(log["errors"]), file=sys.stderr)
+    if log["result"]:
+        print("{}: reviews {reviews_ok}/{reviews_attempted}, proposals they cite {distinct_cited}/{ideas}".format(
+            "Decision" if log["evidence"]["reviews_ok"] else "Unreviewed decision", **log["evidence"]), file=sys.stderr)
     return 0 if log["result"] else 1
 
 

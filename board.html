@@ -66,6 +66,7 @@ article button:hover{background:transparent;text-decoration:underline}
 aside{background:var(--ink);color:var(--white);margin-top:12px;border:none;padding:22px;font-size:18px}
 aside a{color:var(--lime);font-size:15px}
 aside .small{color:var(--lime);display:block;margin-top:10px}
+aside .tag{display:inline-block;margin-bottom:12px;background:#f7d9cf;color:#7c2614}
 .small:empty{display:none}
 #lesson{margin-top:14px;max-width:75ch;color:var(--green);font-weight:500}
 footer{border-top:1px solid var(--line);padding:17px 0;color:var(--mute);font-size:13px}
@@ -130,6 +131,7 @@ header button{font-size:11px;padding:7px}article,aside,#experiment{padding:15px}
   ],
   "chair":"Product",
   "errors":[],
+  "evidence":{"reviews_ok":3,"reviews_attempted":3,"distinct_cited":3,"ideas":3},
   "result":"Retry once after three seconds (P1). Show a waiting message (P2), then ask staff to check the queue (P3). Stop the trial if the number of manual checks per shift rises."
 }
 </script>
@@ -205,6 +207,8 @@ for (const key of ['ideas', 'reviews']) {
   }
 }
 if (!data.reviews.length) $('#reviews').append(node('p', 'No reviews received.', 'hint'));
+const seen = data.evidence;
+if (data.result && seen && !seen.reviews_ok) $('aside').append(node('span', 'Unreviewed', 'tag'));
 const decision = node('p');
 for (const part of (data.result || 'No decision. Check trace.json.').split(/(\b[PR]\d+\b)/)) {
   if (proposals.has(part) || reviews.has(part)) {
@@ -216,7 +220,8 @@ $('aside').append(decision);
 if (data.result) author($('aside'),data.chair);
 const mentions = ids => [...ids].filter(id => used.has(id)).length + '/' + ids.size;
 $('#refs').textContent = data.result
-  ? 'Cited · proposals ' + mentions(proposals) + (reviews.size ? ' · reviews ' + mentions(reviews) : '')
+  ? (seen ? 'Reviews ' + seen.reviews_ok + '/' + seen.reviews_attempted + ', citing ' + seen.distinct_cited + '/' + seen.ideas + ' proposals · ' : '')
+    + 'Decision cites proposals ' + mentions(proposals) + (reviews.size ? ', reviews ' + mentions(reviews) : '')
   : 'Incomplete';
 $('#toggle').onclick = function () {
   const show = this.getAttribute('aria-pressed') !== 'true';
