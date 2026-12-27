@@ -39,6 +39,48 @@ class TestCouncil(unittest.TestCase):
         self.assertFalse(out["result"])
         self.assertEqual(len(out["errors"]), 1)
 
+    def test_decision_carries_its_evidence(self):
+        cases = {
+            "one proposal cited four times": ('{"text":"ok","parents":["P1","P1","P99"]}', 4, 1),
+            "plain text": ("Looks good to me.", 4, 0),
+            "every reviewer fails": (None, 0, 0),
+        }
+        for label, (review, received, cited) in cases.items():
+            def answer(argv, prompt, timeout, review=review):
+                stage = json.loads(prompt.splitlines()[-1])["stage"]
+                if stage == "reviews" and review is None:
+                    raise ValueError("no answer")
+                return review if stage == "reviews" else "text"
+            with self.subTest(label):
+                out = council.decide("question", {n: [n] for n in "abcd"}, "a", answer)
+                self.assertTrue(out["result"])
+                self.assertEqual(out["evidence"], dict(
+                    reviews_ok=received, reviews_attempted=4, distinct_cited=cited, ideas=4))
+
+    def test_no_review_is_attempted_after_a_stopped_run(self):
+        def answer(argv, *_):
+            if argv != ["a"]:
+                raise ValueError("no answer")
+            return "text"
+        out = council.decide("question", {n: [n] for n in "abc"}, "a", answer)
+        self.assertEqual(out["evidence"], dict(reviews_ok=0, reviews_attempted=0, distinct_cited=0, ideas=1))
+
+    def test_terminal_names_an_unreviewed_decision(self):
+        program = ("import json,sys\n"
+                   "stage = json.loads(sys.stdin.read().splitlines()[-1])['stage']\n"
+                   "sys.exit(1) if stage == 'reviews' and sys.argv[1] == 'down' else print('text')")
+        for state, line in [("up", "Decision: reviews 2/2, proposals they cite 0/2"),
+                            ("down", "Unreviewed decision: reviews 0/2, proposals they cite 0/2")]:
+            with self.subTest(state), tempfile.TemporaryDirectory() as temp:
+                config = Path(temp, "models.json")
+                member = [sys.executable, "-c", program, state]
+                config.write_text(json.dumps(dict(members=dict(a=member, b=member), chair="a")), encoding="utf-8")
+                run = subprocess.run([sys.executable, council.__file__, "--config", str(config), "--question", "test",
+                                      "--run", "--out", str(Path(temp, "run"))], capture_output=True, text=True, check=False)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertIn(line, run.stderr.splitlines())
+                self.assertEqual(len(run.stdout.splitlines()), 1)
+
     def test_report(self):
         self.assertNotIn("</script><img", council.report(dict(question="</script><img>")))
 

@@ -58,6 +58,16 @@ Type the question and press Ctrl-D. With two members this can invoke five paid c
 2. After the barrier, each receives shuffled proposals with IDs. Author labels are omitted. Text can still identify its writer. Reviewers can return `{"text":"...","parents":["P1","P2"]}`. Plain text is retained without edges.
 3. The chair receives proposals and reviews with labels removed and is asked for one action, dissent and a stop rule. Fewer than two successful proposals stops the run. Missing reviews are flagged.
 
+The decision carries its own counts, in the terminal, on the page and as `evidence` in `trace.json`.
+
+| `evidence` | Reads as |
+| --- | --- |
+| `reviews_ok` 0 of `reviews_attempted` 4 | Every reviewer failed. The chair still answered, and the decision is marked **Unreviewed** |
+| `reviews_ok` 4, `distinct_cited` 0 of `ideas` 4 | Four plain-text reviews with no links to follow |
+| `reviews_ok` 4, `distinct_cited` 1 of `ideas` 4 | Four reviews of the same proposal. Counting links would say four |
+
+A full count still cannot tell whether a review engaged with the proposal it cites. “Looks good. P1, P2, P3, P4” scores 4/4.
+
 The trace records answers clipped at 6,000 characters each. The board links valid proposal and review IDs in the final text. Each ID counts once. These counts describe explicit mentions. Open the cited text to see whether a concern affected the decision.
 
 For a fair comparison with one response, keep the budget and task fixed. Write down what would make the decision fail before you reveal the author names.
